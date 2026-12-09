@@ -382,4 +382,22 @@ extension Signer {
         #expect(LicenseModel.describe(SesameError.network("x")).contains("connection"))
         #expect(LicenseModel.describe(UnlicensedReason.clockTampered).contains("date"))
     }
+
+    @Test func speaksFrenchWithTheFrenchTexts() async {
+        let fr = LicenseView.Texts.french
+        let model = LicenseModel(
+            sesame: makeSesame(s, transport: FakeTransport { _ in FakeTransport.problem(403, "too_many_machines") }),
+            texts: fr
+        )
+        model.key = "TEST-ABCD"
+        await model.activate()
+        #expect(model.message?.contains("nombre maximal de Mac") == true)
+        // Unknown codes fall back to the API's fix.
+        #expect(fr.error(SesameError.api(status: 400, code: "something_new", detail: nil, fix: "f")) == "f")
+        #expect(fr.error(SesameError.network("x")).contains("connexion"))
+        #expect(fr.unlicensed(.clockTampered).contains("date"))
+        #expect(fr.trialDaysLeft(1) == "1 jour d'essai restant")
+        // The English defaults are unchanged.
+        #expect(LicenseView.Texts().unlicensed(.expired) == "Your license has expired.")
+    }
 }
