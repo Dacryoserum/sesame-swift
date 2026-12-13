@@ -1,40 +1,64 @@
-# Sesame (Swift)
+# Sésame — Swift SDK for macOS app licensing
 
-License keys for macOS apps, by [Sésame](https://sesamekeys.dev/en): activation, free trials, online validation and **offline** verification of signed tokens (Ed25519), cached in the Keychain. No dependencies (CryptoKit, IOKit, Security). Payments, the customer portal and update feeds are on the Sésame side: you add a few lines to your app, not a server.
+Add license keys, free trials and offline verification to a Mac app with Swift or SwiftUI. [Sésame](https://sesamekeys.dev/en) hosts the license server and customer portal. To sell directly from your website, you can use Sésame’s checkout with [your own Stripe account](https://sesamekeys.dev/en/docs/payments).
 
-[Docs](https://sesamekeys.dev/docs/swift) · [Guide: license keys in a SwiftUI app](https://sesamekeys.dev/en/guides/license-keys-macos-swiftui-app) · [Pricing](https://sesamekeys.dev/en#pricing)
+## How a lifetime license for two Macs works
+
+1. Set a two-device limit. The buyer activates each Mac online with the same key. A third activation is blocked while both slots are taken.
+2. The SDK stores a signed token in the Keychain and checks its Ed25519 signature on the Mac. The [offline grace period](https://sesamekeys.dev/en/guides/offline-license-verification) defaults to 14 days from activation or the last successful refresh. You can configure it per license policy.
+3. If a Mac breaks, the buyer signs in to the customer portal by email, removes that device and activates the replacement. The old Mac can still work offline until its current token expires.
+
+[Swift SDK reference](https://sesamekeys.dev/en/docs/swift) · [SwiftUI example](https://github.com/Dacryoserum/sesame-swift/blob/main/Tests/SesameTests/Recipes/SwiftUIRecipe.swift) · [Activation walkthrough](https://sesamekeys.dev/en/guides/license-keys-macos-swiftui-app) · [Pricing](https://sesamekeys.dev/en#pricing)
 
 ## Install
 
-Swift Package Manager, macOS 13+. In Xcode: File → Add Package Dependencies… → `https://github.com/Dacryoserum/sesame-swift`, product `Sesame`. Or in `Package.swift`:
+Requires macOS 13+ and Swift 6. No external dependencies. In Xcode, choose **File → Add Package Dependencies…**, paste `https://github.com/Dacryoserum/sesame-swift` and add the `Sesame` product. For Swift Package Manager, add this dependency in `Package.swift`.
 
 ```swift
-.package(url: "https://github.com/Dacryoserum/sesame-swift", from: "0.1.0")
+.package(url: "https://github.com/Dacryoserum/sesame-swift", from: "0.1.2")
 ```
 
-MIT license.
+The [MIT license](LICENSE) covers the SDK. The hosted service has a free plan for one app and up to 100 active licenses.
 
-## Use
+## Try a key without Stripe
+
+1. [Sign up](https://app.sesamekeys.dev/signup), select test mode and [create a product](https://app.sesamekeys.dev/products). Leave the price blank.
+2. Under [Licenses](https://app.sesamekeys.dev/licenses), select the product’s license policy, enter your email and create a license. Copy the `TEST-…` key.
+3. On the product page, copy the integration prompt. Use the `Sesame(…)` initializer from that prompt to replace the sample values below. Keep secret `sk_…` keys out of the app.
+4. Open this view in a Debug build, enter the test key while online, then disconnect and relaunch. You should still see the activated license.
 
 ```swift
 import Sesame
+import SwiftUI
 
-let sesame = Sesame(
-    productID: "prod_…",
-    publicKey: "pk_live_…",                       // the product's publishable key (dashboard or API)
-    verificationKeys: ["k_…": "<x of the JWKS>"]   // recommended: GET /v1/public/products/{id}/keys
-)
+struct LicenseSettings: View {
+    let sesame = Sesame(
+        productID: "prod_…",
+        publicKey: "pk_test_…",
+        verificationKeys: ["k_…": "<public key>"]
+    )
 
+    var body: some View {
+        LicenseView(sesame: sesame)
+    }
+}
+```
+
+In a sandboxed app, enable **Outgoing Connections (Client)**. Before shipping, replace the test product ID, publishable key and verification keys with the live values.
+
+## Check access at launch
+
+Use the same `Sesame` instance throughout the app. Connect the three cases to your own UI.
+
+```swift
 switch await sesame.status() {
 case .licensed(let lic): unlockPro(lic.entitlements)   // lic.paymentIssue: subscription payment failed
 case .trial(let daysLeft, _): showTrialBanner(daysLeft)
 case .unlicensed(let reason): showLicenseWindow(reason)
 }
-
-try await sesame.activate(key: "NOTCH-7K2Q-M9XD-4TPA-B3VE-H8RW")
-try await sesame.startTrial()
-try await sesame.deactivate()                          // frees this machine's seat
 ```
+
+For a custom UI, call `try await sesame.activate(key: key)` when the user enters a key, `try await sesame.startTrial()` to start a trial, or `try await sesame.deactivate()` to free this Mac.
 
 - `status()` works offline. Online, it renews the token once a day (`refreshInterval`) or when its offline period is over.
 - API errors come as `SesameError.api(status:code:detail:fix:)`: `code` is stable, `fix` says what to do.
@@ -81,7 +105,7 @@ In `Info.plist`, set Sparkle's public key (`SUPublicEDKey`, from `generate_keys`
 
 ## With a coding agent
 
-Ask Claude Code, Cursor or Codex to "add paid licensing with Sésame": the [MCP server](https://sesamekeys.dev/docs/agents) creates the product and price, and the integration guide gives the exact values for your app.
+Ask Claude Code, Cursor or Codex to "add paid licensing with Sésame": the [MCP server](https://sesamekeys.dev/en/docs/agents) creates the product and price, and the integration guide gives the exact values for your app.
 
 ## Tests
 
