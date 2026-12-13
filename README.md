@@ -2,6 +2,8 @@
 
 Add license keys, free trials and offline verification to a Mac app with Swift or SwiftUI. [Sésame](https://sesamekeys.dev/en) hosts the license server and customer portal. To sell directly from your website, you can use Sésame’s checkout with [your own Stripe account](https://sesamekeys.dev/en/docs/payments).
 
+**[Run Palette, the SwiftUI example app](https://github.com/Dacryoserum/sesame-swiftui-example).** Try a two-device limit with three simulated Macs on one computer, turn off the network and replace a broken Mac. The simulator needs no account. You can also use your own test license.
+
 ## How a lifetime license for two Macs works
 
 1. Set a two-device limit. The buyer activates each Mac online with the same key. A third activation is blocked while both slots are taken.
@@ -105,7 +107,7 @@ In `Info.plist`, set Sparkle's public key (`SUPublicEDKey`, from `generate_keys`
 
 ## With a coding agent
 
-Ask Claude Code, Cursor or Codex to "add paid licensing with Sésame": the [MCP server](https://sesamekeys.dev/en/docs/agents) creates the product and price, and the integration guide gives the exact values for your app.
+Use the [Sésame MCP server](https://github.com/Dacryoserum/sesame-mcp) with a scoped test key. Ask your assistant to check the mode with `whoami`, create a macOS product with a two-device limit in test mode and fetch its Swift configuration with `get_integration_guide`. [Full MCP guide](https://sesamekeys.dev/en/docs/agents)
 
 ## Tests
 
